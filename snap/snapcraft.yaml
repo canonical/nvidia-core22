@@ -105,15 +105,38 @@ parts:
       - libwayland-cursor0
       - libwayland-egl1
       - libwayland-server0
-      - libnvidia-egl-wayland1
     prime:
       - usr/lib
+
+  egl-wayland:
+    # Jammy's egl-wayland plus the ABI version check fix (LP: #2117339)
+    plugin: meson
+    source: https://git.launchpad.net/ubuntu/+source/egl-wayland
+    source-type: git
+    source-branch: applied/ubuntu/jammy-updates
+    meson-parameters:
+      - --prefix=/usr
+      - --libdir=lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR
+    build-packages:
+      - eglexternalplatform-dev
+      - libegl1-mesa-dev
+      - libwayland-dev
+      - libwayland-egl-backend-dev
+      - meson
+      - pkg-config
+      - wayland-protocols
+    override-build: |
+      patch -p1 -d ${CRAFT_PART_SRC} < ${CRAFT_PROJECT_DIR}/snap/local/patches/egl-wayland-fix-the-abi-version-check.patch
+      craftctl default
+      install -Dm644 ${CRAFT_PART_SRC}/debian/10_nvidia_wayland.json \
+        ${CRAFT_PART_INSTALL}/usr/share/egl/egl_external_platform.d/10_nvidia_wayland.json
+    prime:
+      - usr/lib/*/libnvidia-egl-wayland.so*
       - usr/share/egl/egl_external_platform.d
 
   nvidia:
     plugin: nil
     stage-packages:
-      - libnvidia-egl-wayland1
       - libnvidia-cfg1-580-server
       - libnvidia-common-580-server
       - libnvidia-compute-580-server
@@ -126,6 +149,9 @@ parts:
       - xserver-xorg-video-nvidia-580-server
     organize:
       'usr/bin/*': bin/
+    stage:
+      - -usr/lib/*/libnvidia-egl-wayland*
+      - -usr/share/egl/egl_external_platform.d/10_nvidia_wayland.json
     prime:
       - etc/OpenCL
       - usr/lib
@@ -135,6 +161,8 @@ parts:
       - usr/share/vulkan
       - usr/share/X11/xorg.conf.d
       - bin/nvidia-smi
+      - -usr/lib/*/libnvidia-egl-wayland*
+      - -usr/share/egl/egl_external_platform.d/10_nvidia_wayland.json
 
   version:
     plugin: nil
@@ -149,6 +177,7 @@ parts:
 
   file-list:
     after:
+    - egl-wayland
     - apis
     - drm
     - dri

@@ -1,0 +1,26 @@
+From: Kyle Brenneman <kbrenneman@nvidia.com>
+Subject: Fix the ABI version check.
+
+The EGL_EXTERNAL_PLATFORM_VERSION_CHECK macro checks whether the given
+version is older than EGL_EXTERNAL_PLATFORM_VERSION_MAJOR/MINOR, not
+newer. That is wrong for checking the ABI version that the driver
+reports; use EGL_EXTERNAL_PLATFORM_VERSION_CMP instead.
+
+Origin: https://github.com/NVIDIA/egl-wayland/pull/106
+Bug-Ubuntu: https://launchpad.net/bugs/2117339
+---
+ src/wayland-external-exports.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+--- a/src/wayland-external-exports.c
++++ b/src/wayland-external-exports.c
+@@ -95,7 +95,8 @@ EGLBoolean loadEGLExternalPlatform(int major, int minor,
+                                    EGLExtPlatform *platform)
+ {
+     if (!platform ||
+-        !EGL_EXTERNAL_PLATFORM_VERSION_CHECK(major, minor)) {
++        !EGL_EXTERNAL_PLATFORM_VERSION_CMP(major, minor,
++            WAYLAND_EXTERNAL_VERSION_MAJOR, WAYLAND_EXTERNAL_VERSION_MINOR)) {
+         return EGL_FALSE;
+     }
+ 
